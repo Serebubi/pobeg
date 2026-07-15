@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.git
+.github
+.serena
+coverage
+dist
+node_modules
+npm-debug.log*
+*.md

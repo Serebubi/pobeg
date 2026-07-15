@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pobeg.local/schemas/vertical-slice.schema.json",
+  "title": "Pobeg fixed six-player vertical slice",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "scenarioId", "playerCount", "seatCount", "rolePolicy", "slots", "testOverrides", "requiredRuns"],
+  "properties": {
+    "version": { "const": "1.0.0" },
+    "scenarioId": { "const": "scn_old_collector" },
+    "playerCount": { "const": 6 },
+    "seatCount": { "const": 3 },
+    "rolePolicy": { "const": "uniform_after_loadout" },
+    "slots": {
+      "type": "array", "minItems": 6, "maxItems": 6,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["slotId", "statusId", "skillId", "pastId", "conditionId", "itemId", "taskId"],
+        "properties": {
+          "slotId": { "pattern": "^p[1-6]$" },
+          "statusId": { "pattern": "^status_" },
+          "skillId": { "pattern": "^skill_" },
+          "pastId": { "pattern": "^past_" },
+          "conditionId": { "pattern": "^condition_" },
+          "itemId": { "pattern": "^item_" },
+          "taskId": { "pattern": "^task_" }
+        }
+      }
+    },
+    "testOverrides": {
+      "type": "object", "additionalProperties": false, "required": ["snitchSlotId", "seed"],
+      "properties": { "snitchSlotId": { "const": "p4" }, "seed": { "type": "integer" } }
+    },
+    "requiredRuns": {
+      "type": "array", "minItems": 3,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "expectedOutcome", "purpose", "script"],
+        "properties": {
+          "id": { "pattern": "^run_[a-z0-9_]+$" },
+          "expectedOutcome": { "enum": ["escape_success", "ordinary_failure", "snitch_causal_win"] },
+          "purpose": { "type": "string", "minLength": 10 },
+          "script": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["finalTeamSlotIds", "letter1Mode", "letter1RecipientSlotId", "stageChoices", "investigation"],
+            "properties": {
+              "finalTeamSlotIds": { "type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": { "pattern": "^p[1-6]$" } },
+              "letter1Mode": { "enum": ["public", "private"] },
+              "letter1RecipientSlotId": { "type": ["string", "null"], "pattern": "^p[1-6]$" },
+              "stageChoices": {
+                "type": "array", "minItems": 3, "maxItems": 3,
+                "items": {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["stageId", "approachId", "executorSlotId", "selectedItemId"],
+                  "properties": {
+                    "stageId": { "pattern": "^stage_" },
+                    "approachId": { "pattern": "^approach_" },
+                    "executorSlotId": { "pattern": "^p[1-6]$" },
+                    "selectedItemId": { "type": ["string", "null"], "pattern": "^item_" }
+                  }
+                }
+              },
+              "investigation": { "enum": ["unavailable", "defer", "correct", "false", "no_verdict"] },
+              "suspectSlotId": { "type": ["string", "null"], "pattern": "^p[1-6]$" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "bundleVersion": "1.0.0",
+  "rulesVersion": "1.0.0",
+  "schemaVersion": "1.0.0",
+  "cardsPath": "cards.json",
+  "scenariosPath": "scenarios.json",
+  "verticalSlicePath": "vertical_slice_6p.json",
+  "contentHash": "bf4249fbce59923c869466e34145df73aaacb998eb53eb7f7834e58c0abeefc7",
+  "counts": {
+    "statuses": 12,
+    "skills": 24,
+    "pasts": 24,
+    "conditions": 18,
+    "items": 20,
+    "tasks": 24,
+    "scenarios": 3
+  }
+}

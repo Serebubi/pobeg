@@ -1,0 +1,120 @@
+{
+  "version": "1.0.0",
+  "scenarioId": "scn_old_collector",
+  "playerCount": 6,
+  "seatCount": 3,
+  "rolePolicy": "uniform_after_loadout",
+  "slots": [
+    {
+      "slotId": "p1",
+      "statusId": "status_chamber_senior",
+      "skillId": "skill_shift_locksmith",
+      "pastId": "past_fire_block",
+      "conditionId": "condition_steady_pulse",
+      "itemId": "item_wire_loop",
+      "taskId": "task_show_item_once"
+    },
+    {
+      "slotId": "p2",
+      "statusId": "status_overseer",
+      "skillId": "skill_quiet_loader",
+      "pastId": "past_returned_rations",
+      "conditionId": "condition_clear_head",
+      "itemId": "item_flat_bar",
+      "taskId": "task_receive_secret"
+    },
+    {
+      "slotId": "p3",
+      "statusId": "status_foreman",
+      "skillId": "skill_orderly_medic",
+      "pastId": "past_broken_lift",
+      "conditionId": "condition_old_shoulder",
+      "itemId": "item_first_aid",
+      "taskId": "task_offer_deal"
+    },
+    {
+      "slotId": "p4",
+      "statusId": "status_keeper",
+      "skillId": "skill_rigger",
+      "pastId": "past_flooded_store",
+      "conditionId": "condition_dark_panic",
+      "itemId": "item_hand_map",
+      "taskId": "task_vote_twice"
+    },
+    {
+      "slotId": "p5",
+      "statusId": "status_assigner",
+      "skillId": "skill_draftsman",
+      "pastId": "past_lost_manifest",
+      "conditionId": "condition_bad_knee",
+      "itemId": "item_insulated_driver",
+      "taskId": "task_keep_item"
+    },
+    {
+      "slotId": "p6",
+      "statusId": "status_orderly",
+      "skillId": "skill_electrician",
+      "pastId": "past_workshop_fight",
+      "conditionId": "condition_steady_hands",
+      "itemId": "item_shift_fragment",
+      "taskId": "task_take_public_stand"
+    }
+  ],
+  "testOverrides": {
+    "snitchSlotId": "p4",
+    "seed": 14072026
+  },
+  "requiredRuns": [
+    {
+      "id": "run_escape_success",
+      "expectedOutcome": "escape_success",
+      "purpose": "Проверить полный успешный путь без активированного саботажа и индивидуальные победы.",
+      "script": {
+        "finalTeamSlotIds": ["p1", "p2", "p6"],
+        "letter1Mode": "public",
+        "letter1RecipientSlotId": null,
+        "stageChoices": [
+          { "stageId": "stage_collector_hatch", "approachId": "approach_collector_quiet_latch", "executorSlotId": "p1", "selectedItemId": "item_wire_loop" },
+          { "stageId": "stage_collector_split", "approachId": "approach_collector_pump_room", "executorSlotId": "p6", "selectedItemId": null },
+          { "stageId": "stage_collector_grate", "approachId": "approach_collector_precise_grate", "executorSlotId": "p1", "selectedItemId": "item_wire_loop" }
+        ],
+        "investigation": "unavailable",
+        "suspectSlotId": null
+      }
+    },
+    {
+      "id": "run_ordinary_failure",
+      "expectedOutcome": "ordinary_failure",
+      "purpose": "Проверить поражение от собственных решений, при котором Стукач не получает победу.",
+      "script": {
+        "finalTeamSlotIds": ["p2", "p3", "p4"],
+        "letter1Mode": "private",
+        "letter1RecipientSlotId": "p1",
+        "stageChoices": [
+          { "stageId": "stage_collector_hatch", "approachId": "approach_collector_service_cover", "executorSlotId": "p2", "selectedItemId": "item_flat_bar" },
+          { "stageId": "stage_collector_split", "approachId": "approach_collector_dry_gallery", "executorSlotId": "p4", "selectedItemId": "item_hand_map" },
+          { "stageId": "stage_collector_grate", "approachId": "approach_collector_precise_grate", "executorSlotId": "p3", "selectedItemId": null }
+        ],
+        "investigation": "unavailable",
+        "suspectSlotId": null
+      }
+    },
+    {
+      "id": "run_snitch_causal_win",
+      "expectedOutcome": "snitch_causal_win",
+      "purpose": "Проверить триггер, два следа, отказ от верного расследования и контрфактическую причинность.",
+      "script": {
+        "finalTeamSlotIds": ["p1", "p4", "p6"],
+        "letter1Mode": "public",
+        "letter1RecipientSlotId": null,
+        "stageChoices": [
+          { "stageId": "stage_collector_hatch", "approachId": "approach_collector_quiet_latch", "executorSlotId": "p1", "selectedItemId": "item_wire_loop" },
+          { "stageId": "stage_collector_split", "approachId": "approach_collector_dry_gallery", "executorSlotId": "p4", "selectedItemId": "item_hand_map" },
+          { "stageId": "stage_collector_grate", "approachId": "approach_collector_precise_grate", "executorSlotId": "p1", "selectedItemId": "item_wire_loop" }
+        ],
+        "investigation": "defer",
+        "suspectSlotId": null
+      }
+    }
+  ]
+}

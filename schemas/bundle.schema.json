@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pobeg.local/schemas/bundle.schema.json",
+  "title": "Pobeg content bundle manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bundleVersion",
+    "rulesVersion",
+    "schemaVersion",
+    "cardsPath",
+    "scenariosPath",
+    "verticalSlicePath",
+    "contentHash",
+    "counts"
+  ],
+  "properties": {
+    "bundleVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "rulesVersion": { "type": "string", "const": "1.0.0" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "cardsPath": { "type": "string", "const": "cards.json" },
+    "scenariosPath": { "type": "string", "const": "scenarios.json" },
+    "verticalSlicePath": { "type": "string", "const": "vertical_slice_6p.json" },
+    "contentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statuses", "skills", "pasts", "conditions", "items", "tasks", "scenarios"],
+      "properties": {
+        "statuses": { "const": 12 },
+        "skills": { "const": 24 },
+        "pasts": { "const": 24 },
+        "conditions": { "const": 18 },
+        "items": { "const": 20 },
+        "tasks": { "const": 24 },
+        "scenarios": { "const": 3 }
+      }
+    }
+  }
+}

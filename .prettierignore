@@ -1,0 +1,16 @@
+.serena/
+content/
+coverage/
+dist/
+drizzle/
+node_modules/
+schemas/
+00_HANDOFF.md
+01_GAME_SPEC.md
+02_TELEGRAM_UX.md
+03_CONTENT_SYSTEM.md
+04_MVP_CONTENT.md
+05_TECHNICAL_SPEC.md
+06_DELIVERY_AND_QA.md
+Pobeg_master_concept_v0.2.md
+package-lock.json

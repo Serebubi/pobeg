@@ -1,0 +1,1 @@
+ALTER TABLE "outbox" ADD COLUMN "result_json" jsonb;

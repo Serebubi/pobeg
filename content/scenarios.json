@@ -1,0 +1,819 @@
+{
+  "version": "1.0.0",
+  "scenarios": [
+    {
+      "id": "scn_old_collector",
+      "version": "1.0.0",
+      "title": "Старый коллектор",
+      "premise": "Под старым корпусом остался вымышленный коллектор с двумя служебными ветками. Команда открывает внутренний люк, выбирает галерею или насосную и добирается до внешней решётки.",
+      "keyTags": ["locks", "strength", "navigation", "electronics", "observation"],
+      "startingState": { "tempo": 2, "alarm": 0 },
+      "allowedIds": {
+        "skillIds": [
+          "skill_shift_locksmith", "skill_box_restorer", "skill_precision_mechanic", "skill_vent_worker",
+          "skill_quiet_loader", "skill_timekeeper", "skill_orderly_medic", "skill_rigger",
+          "skill_draftsman", "skill_shift_patroller", "skill_electrician", "skill_alarm_adjuster"
+        ],
+        "conditionIds": [
+          "condition_steady_pulse", "condition_clear_head", "condition_warm_joints", "condition_calm_breath",
+          "condition_steady_hands", "condition_old_shoulder", "condition_hand_tremor", "condition_bad_knee",
+          "condition_night_blindness", "condition_dislocated_wrist", "condition_dark_panic", "condition_severe_vertigo"
+        ],
+        "itemIds": [
+          "item_cutters", "item_wire_loop", "item_flat_bar", "item_insulated_driver", "item_first_aid",
+          "item_elastic_bandage", "item_rubber_mat", "item_work_gloves", "item_chalk", "item_pocket_mirror",
+          "item_shift_fragment", "item_hand_map", "item_wax", "item_dry_cord"
+        ]
+      },
+      "letters": [
+        {
+          "id": "letter_collector_pumps",
+          "title": "Насосная отметка",
+          "arrivesAfter": "SKILL_DISCUSSION",
+          "originalText": "На условной ночной проверке отключают насос Б. Сухая ветка помечена белой чертой; красную отметку не использовать.",
+          "alteredText": "На условной ночной проверке отключают насос А. Сухая ветка помечена красной чертой; белую отметку не использовать.",
+          "changedFragment": "Насос Б и белая отметка заменены насосом А и красной отметкой."
+        },
+        {
+          "id": "letter_collector_grate",
+          "title": "Внешняя решётка",
+          "arrivesAfter": "EXCLUSION_1",
+          "originalText": "Внешняя решётка перекошена. Нужны точная работа и рычаг; один силовой рывок поднимет тревогу.",
+          "alteredText": "Внешняя решётка перекошена. Достаточно одного силового рывка; точная работа только потеряет время.",
+          "changedFragment": "Совместная точная работа и рычаг заменены советом действовать одной силой."
+        }
+      ],
+      "stages": [
+        {
+          "id": "stage_collector_hatch",
+          "order": 1,
+          "title": "Внутренний люк",
+          "situation": "Команда упирается во внутренний люк. Его можно открыть тихой защёлкой или поднять через тяжёлую служебную крышку.",
+          "approaches": [
+            {
+              "id": "approach_collector_quiet_latch",
+              "title": "Тихая защёлка",
+              "description": "Исполнитель работает с механизмом либо использует подходящую петлю или воск.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "locks" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_wire_loop" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_wax" } }
+              ] },
+              "allowedItems": ["item_wire_loop", "item_wax", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "collector_hatch_quiet", "value": true, "reason": "Люк открыт без заметного шума." },
+                { "type": "consume_selected_item", "reason": "Расходуемая поддержка использована по правилам предмета." },
+                { "type": "complete_stage", "reason": "Путь в коллектор открыт." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "Защёлка сорвалась с громким щелчком." },
+                { "type": "set_flag", "key": "collector_hatch_quiet", "value": false, "reason": "Люк открыт шумно." },
+                { "type": "complete_stage", "reason": "Команда всё равно прошла люк." }
+              ]
+            },
+            {
+              "id": "approach_collector_service_cover",
+              "title": "Служебная крышка",
+              "description": "Исполнитель поднимает тяжёлую крышку, при необходимости используя рычаг или перчатки.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "strength" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_flat_bar" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_work_gloves" } }
+              ] },
+              "allowedItems": ["item_flat_bar", "item_work_gloves", "item_first_aid", "item_elastic_bandage"],
+              "successEffects": [
+                { "type": "set_flag", "key": "collector_cover_stable", "value": true, "reason": "Крышка поднята и надёжно удержана." },
+                { "type": "consume_selected_item", "reason": "Расходуемая поддержка использована по правилам предмета." },
+                { "type": "complete_stage", "reason": "Команда вошла в служебный ход." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "Крышка ударила о край прохода." },
+                { "type": "delay_performer", "reason": "Исполнитель ушибся и пропустит следующий этап." },
+                { "type": "complete_stage", "reason": "Проход всё же открыт." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage_collector_split",
+          "order": 2,
+          "title": "Развилка коллектора",
+          "situation": "Одна ветка идёт по сухой разметке, другая — через условную насосную панель. Доставленная малява помогает отличить верный ориентир.",
+          "approaches": [
+            {
+              "id": "approach_collector_dry_gallery",
+              "title": "Сухая галерея",
+              "description": "Команда читает развилки по ориентирам или проверяет их схемой и мелом.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "navigation" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_hand_map" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_chalk" } }
+              ] },
+              "allowedItems": ["item_hand_map", "item_chalk", "item_elastic_bandage"],
+              "successEffects": [
+                { "type": "set_flag", "key": "collector_dry_route", "value": true, "reason": "Команда удержала сухую ветку." },
+                { "type": "consume_selected_item", "reason": "Расходуемая отметка использована." },
+                { "type": "complete_stage", "reason": "Галерея пройдена." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "Команда вышла к шумному водосбросу." },
+                { "type": "tempo_delta", "amount": -1, "reason": "Возврат к развилке отнял время." },
+                { "type": "complete_stage", "reason": "Команда нашла обход после ошибки." }
+              ]
+            },
+            {
+              "id": "approach_collector_pump_room",
+              "title": "Насосная",
+              "description": "Исполнитель проверяет условную панель либо использует изолированный инструмент и коврик.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "electronics" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_insulated_driver" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_rubber_mat" } }
+              ] },
+              "allowedItems": ["item_insulated_driver", "item_rubber_mat", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "collector_pump_checked", "value": true, "reason": "Панель показала безопасное состояние ветки." },
+                { "type": "complete_stage", "reason": "Насосная пройдена." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "Панель включила короткий предупредительный сигнал." },
+                { "type": "complete_stage", "reason": "Команда прошла до появления проверки." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage_collector_grate",
+          "order": 3,
+          "title": "Внешняя решётка",
+          "situation": "Финальная решётка перекошена. Саботаж, если он активен, меняет момент сброса воды и требует дополнительной проверки.",
+          "approaches": [
+            {
+              "id": "approach_collector_precise_grate",
+              "title": "Точная работа",
+              "description": "Механизм освобождают точным действием, петлёй или одноразовыми кусачками.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "locks" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_cutters" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_wire_loop" } }
+              ] },
+              "allowedItems": ["item_cutters", "item_wire_loop", "item_first_aid", "item_shift_fragment"],
+              "successEffects": [
+                { "type": "set_flag", "key": "stage3_passed", "value": true, "reason": "Решётка освобождена без силового удара." },
+                { "type": "consume_selected_item", "reason": "Расходуемый предмет использован." },
+                { "type": "complete_stage", "reason": "Финальный выход открыт." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 2, "reason": "Механизм заклинило в открытом положении." },
+                { "type": "set_flag", "key": "stage3_passed", "value": false, "reason": "Выход не удалось освободить вовремя." },
+                { "type": "complete_stage", "reason": "Этап передан терминальному разрешению." }
+              ]
+            },
+            {
+              "id": "approach_collector_lift_grate",
+              "title": "Поднять створку",
+              "description": "Исполнитель распределяет усилие через рычаг или защищённый хват.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "strength" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_flat_bar" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_work_gloves" } }
+              ] },
+              "allowedItems": ["item_flat_bar", "item_work_gloves", "item_first_aid", "item_shift_fragment"],
+              "successEffects": [
+                { "type": "set_flag", "key": "stage3_passed", "value": true, "reason": "Створка поднята с контролируемым усилием." },
+                { "type": "complete_stage", "reason": "Финальный выход открыт." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 2, "reason": "Створка сорвалась и перекрыла выход." },
+                { "type": "set_flag", "key": "stage3_passed", "value": false, "reason": "Команда не удержала проход." },
+                { "type": "complete_stage", "reason": "Этап передан терминальному разрешению." }
+              ]
+            }
+          ]
+        }
+      ],
+      "snitch": {
+        "trigger": {
+          "kind": "snitch_viewed_letter_and_approach_selected",
+          "letterId": "letter_collector_pumps",
+          "approachId": "approach_collector_dry_gallery"
+        },
+        "sabotageId": "sabotage_collector_water_timing",
+        "applyAtStageId": "stage_collector_grate",
+        "sabotageEffect": {
+          "type": "apply_sabotage",
+          "key": "on_countermeasure_failure",
+          "value": "force_approach_failure",
+          "reason": "Изменённый момент водосброса лишает команду выбранного окна.",
+          "causalTag": "sabotage"
+        },
+        "countermeasure": { "any": [
+          { "fact": { "kind": "performer_has_usable_tag", "value": "observation" } },
+          { "fact": { "kind": "selected_item_is", "value": "item_shift_fragment" } }
+        ] },
+        "clues": [
+          {
+            "id": "clue_collector_mark_mismatch",
+            "title": "Несовпавшая отметка",
+            "revealOn": "after_stage_collector_split_when_trigger_armed",
+            "publicText": "Фактическая сухая отметка не совпадает с доставленной версией; бот показывает, кто видел первую маляву."
+          },
+          {
+            "id": "clue_collector_timing_access",
+            "title": "Доступ к времени",
+            "revealOn": "before_stage_collector_grate_when_sabotage_active",
+            "publicText": "Сдвиг водосброса опирается на первую маляву и выбор сухой галереи; бот показывает пересечение получателей и голосовавших за этот путь."
+          }
+        ]
+      },
+      "investigation": {
+        "falseAccusationEffects": [
+          { "type": "alarm_delta", "amount": 1, "reason": "Спор из-за ошибочного обвинения привлёк внимание." }
+        ],
+        "noVerdictEffects": [
+          { "type": "tempo_delta", "amount": -1, "reason": "Безрезультатный спор отнял время." }
+        ]
+      },
+      "terminal": {
+        "successText": "Открытая решётка выводит активных участников за пределы условного корпуса.",
+        "failureText": "Тревога или закрытая решётка не оставили команде рабочего окна.",
+        "successEffects": [
+          { "type": "escape_active_players", "reason": "Активные участники завершили побег." }
+        ],
+        "failureEffects": [
+          { "type": "terminal_failure", "reason": "Финальный проход не открыт до тревоги." }
+        ]
+      },
+      "fallbackLoadouts": {
+        "6": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly"],
+          "skillIds": ["skill_shift_locksmith", "skill_quiet_loader", "skill_orderly_medic", "skill_rigger", "skill_draftsman", "skill_electrician"],
+          "pastIds": ["past_fire_block", "past_returned_rations", "past_broken_lift", "past_flooded_store", "past_lost_manifest", "past_workshop_fight"],
+          "conditionIds": ["condition_steady_pulse", "condition_clear_head", "condition_old_shoulder", "condition_dark_panic", "condition_bad_knee", "condition_steady_hands"],
+          "itemIds": ["item_wire_loop", "item_flat_bar", "item_first_aid", "item_hand_map", "item_insulated_driver", "item_shift_fragment"],
+          "taskIds": ["task_show_item_once", "task_receive_secret", "task_offer_deal", "task_vote_twice", "task_keep_item", "task_take_public_stand"]
+        },
+        "7": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly", "status_row_senior"],
+          "skillIds": ["skill_shift_locksmith", "skill_quiet_loader", "skill_orderly_medic", "skill_rigger", "skill_draftsman", "skill_electrician", "skill_timekeeper"],
+          "pastIds": ["past_fire_block", "past_returned_rations", "past_broken_lift", "past_flooded_store", "past_lost_manifest", "past_workshop_fight", "past_night_watch"],
+          "conditionIds": ["condition_steady_pulse", "condition_clear_head", "condition_old_shoulder", "condition_dark_panic", "condition_bad_knee", "condition_steady_hands", "condition_calm_breath"],
+          "itemIds": ["item_wire_loop", "item_flat_bar", "item_first_aid", "item_hand_map", "item_insulated_driver", "item_shift_fragment", "item_pocket_mirror"],
+          "taskIds": ["task_show_item_once", "task_receive_secret", "task_offer_deal", "task_vote_twice", "task_keep_item", "task_take_public_stand", "task_two_offers"]
+        },
+        "8": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly", "status_row_senior", "status_trusted"],
+          "skillIds": ["skill_shift_locksmith", "skill_quiet_loader", "skill_orderly_medic", "skill_rigger", "skill_draftsman", "skill_electrician", "skill_timekeeper", "skill_box_restorer"],
+          "pastIds": ["past_fire_block", "past_returned_rations", "past_broken_lift", "past_flooded_store", "past_lost_manifest", "past_workshop_fight", "past_night_watch", "past_shared_medicine"],
+          "conditionIds": ["condition_steady_pulse", "condition_clear_head", "condition_old_shoulder", "condition_dark_panic", "condition_bad_knee", "condition_steady_hands", "condition_calm_breath", "condition_severe_vertigo"],
+          "itemIds": ["item_wire_loop", "item_flat_bar", "item_first_aid", "item_hand_map", "item_insulated_driver", "item_shift_fragment", "item_pocket_mirror", "item_cutters"],
+          "taskIds": ["task_show_item_once", "task_receive_secret", "task_offer_deal", "task_vote_twice", "task_keep_item", "task_take_public_stand", "task_two_offers", "task_decline_then_act"]
+        }
+      }
+    },
+    {
+      "id": "scn_night_workshop",
+      "version": "1.0.0",
+      "title": "Ночная мастерская",
+      "premise": "В вымышленной учебной мастерской гаснет условная сеть. Команда открывает шкаф, пересекает затемнённый зал или погрузочную линию и синхронизирует финальную дверь с коротким окном питания.",
+      "keyTags": ["electronics", "observation", "stealth", "strength", "negotiation"],
+      "startingState": { "tempo": 2, "alarm": 0 },
+      "allowedIds": {
+        "skillIds": [
+          "skill_electrician", "skill_radio_repairer", "skill_alarm_adjuster", "skill_quality_controller",
+          "skill_timekeeper", "skill_night_storekeeper", "skill_quiet_loader", "skill_shift_patroller",
+          "skill_installer", "skill_shift_foreman", "skill_mediator", "skill_first_aid_instructor"
+        ],
+        "conditionIds": [
+          "condition_steady_pulse", "condition_clear_head", "condition_warm_joints", "condition_calm_breath",
+          "condition_good_hearing", "condition_short_breath", "condition_migraine", "condition_old_shoulder",
+          "condition_hoarse_voice", "condition_night_blindness", "condition_acute_fever", "condition_severe_vertigo"
+        ],
+        "itemIds": [
+          "item_insulated_driver", "item_rubber_mat", "item_spare_bulb", "item_pocket_mirror", "item_dark_cloth",
+          "item_thermo_blanket", "item_work_gloves", "item_flat_bar", "item_service_badge", "item_shift_fragment",
+          "item_first_aid", "item_saline", "item_metal_flask"
+        ]
+      },
+      "letters": [
+        {
+          "id": "letter_workshop_window",
+          "title": "Окно питания",
+          "arrivesAfter": "SKILL_DISCUSSION",
+          "originalText": "Верный условный порядок индикаторов: короткий белый, затем длинный жёлтый. После него сеть спокойна двадцать секунд.",
+          "alteredText": "Верный условный порядок индикаторов: длинный жёлтый, затем короткий белый. После него сеть спокойна двадцать секунд.",
+          "changedFragment": "Порядок белого и жёлтого индикаторов переставлен."
+        },
+        {
+          "id": "letter_workshop_patrol",
+          "title": "Тихое окно",
+          "arrivesAfter": "EXCLUSION_1",
+          "originalText": "Тёмный зал безопаснее пройти до второго условного сигнала. После него использовать погрузочную линию.",
+          "alteredText": "Тёмный зал безопаснее пройти после третьего условного сигнала. До него использовать погрузочную линию.",
+          "changedFragment": "Второй ранний сигнал заменён третьим поздним."
+        }
+      ],
+      "stages": [
+        {
+          "id": "stage_workshop_panel",
+          "order": 1,
+          "title": "Щит мастерской",
+          "situation": "Условный шкаф можно проверить по цепи либо открыть служебный проход убедительным запросом.",
+          "approaches": [
+            {
+              "id": "approach_workshop_panel",
+              "title": "Проверить панель",
+              "description": "Исполнитель читает простую цепь или использует изолированный инструмент.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "electronics" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_insulated_driver" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_rubber_mat" } }
+              ] },
+              "allowedItems": ["item_insulated_driver", "item_rubber_mat", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "workshop_power_known", "value": true, "reason": "Команда поняла порядок условной сети." },
+                { "type": "complete_stage", "reason": "Шкаф пройден." }
+              ],
+              "failureEffects": [
+                { "type": "tempo_delta", "amount": -1, "reason": "Повторная проверка отняла время." },
+                { "type": "complete_stage", "reason": "Команда дождалась безопасного состояния." }
+              ]
+            },
+            {
+              "id": "approach_workshop_service_request",
+              "title": "Служебный запрос",
+              "description": "Исполнитель координирует отвлечение либо предъявляет служебный жетон.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "negotiation" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_service_badge" } }
+              ] },
+              "allowedItems": ["item_service_badge", "item_metal_flask"],
+              "successEffects": [
+                { "type": "set_flag", "key": "workshop_service_open", "value": true, "reason": "Служебный проход открыт без проверки панели." },
+                { "type": "consume_selected_item", "reason": "Одноразовое подтверждение использовано." },
+                { "type": "complete_stage", "reason": "Команда вошла в мастерскую." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "Запрос вызвал лишний вопрос." },
+                { "type": "complete_stage", "reason": "Команда воспользовалась короткой паузой." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage_workshop_floor",
+          "order": 2,
+          "title": "Тёмный зал",
+          "situation": "Можно пересечь открытый зал тихо либо провести оборудование вдоль погрузочной линии.",
+          "approaches": [
+            {
+              "id": "approach_workshop_dark_hall",
+              "title": "Тихий проход",
+              "description": "Исполнитель контролирует шум или использует тёмное полотно и термопокрывало.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "stealth" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_dark_cloth" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_thermo_blanket" } }
+              ] },
+              "allowedItems": ["item_dark_cloth", "item_thermo_blanket", "item_first_aid", "item_pocket_mirror"],
+              "successEffects": [
+                { "type": "set_flag", "key": "workshop_hall_crossed", "value": true, "reason": "Команда пересекла зал без шума." },
+                { "type": "complete_stage", "reason": "Зал пройден." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "В темноте задет металлический край." },
+                { "type": "delay_performer", "reason": "Исполнитель задержался, устраняя шум." },
+                { "type": "complete_stage", "reason": "Остальные прошли дальше." }
+              ]
+            },
+            {
+              "id": "approach_workshop_loading_line",
+              "title": "Погрузочная линия",
+              "description": "Исполнитель перемещает тяжёлую тележку с помощью силы, перчаток или рычага.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "strength" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_work_gloves" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_flat_bar" } }
+              ] },
+              "allowedItems": ["item_work_gloves", "item_flat_bar", "item_first_aid", "item_pocket_mirror"],
+              "successEffects": [
+                { "type": "set_flag", "key": "workshop_line_crossed", "value": true, "reason": "Тележка закрыла команду от открытого зала." },
+                { "type": "complete_stage", "reason": "Погрузочная линия пройдена." }
+              ],
+              "failureEffects": [
+                { "type": "tempo_delta", "amount": -1, "reason": "Тележку пришлось разворачивать повторно." },
+                { "type": "complete_stage", "reason": "Команда добралась до финальной двери." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage_workshop_door",
+          "order": 3,
+          "title": "Синхронная дверь",
+          "situation": "Финальная дверь открывается в короткое условное окно. Нужно проверить сигнал или обойти контактный узел.",
+          "approaches": [
+            {
+              "id": "approach_workshop_verify_signal",
+              "title": "Проверить сигнал",
+              "description": "Исполнитель сверяет индикатор наблюдением, запасной лампой или обрывком расписания.",
+              "requirements": { "all": [
+                { "any": [
+                  { "fact": { "kind": "performer_has_usable_tag", "value": "observation" } },
+                  { "fact": { "kind": "selected_item_is", "value": "item_spare_bulb" } },
+                  { "fact": { "kind": "selected_item_is", "value": "item_shift_fragment" } }
+                ] },
+                { "any": [
+                  { "fact": { "kind": "flag_is", "key": "workshop_hall_crossed", "value": true } },
+                  { "fact": { "kind": "flag_is", "key": "workshop_line_crossed", "value": true } }
+                ] }
+              ] },
+              "allowedItems": ["item_spare_bulb", "item_shift_fragment", "item_pocket_mirror"],
+              "successEffects": [
+                { "type": "set_flag", "key": "stage3_passed", "value": true, "reason": "Команда выбрала настоящее окно питания." },
+                { "type": "consume_selected_item", "reason": "Одноразовая проверка использована." },
+                { "type": "complete_stage", "reason": "Финальная дверь открыта." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 2, "reason": "Ложное окно закрылось до прохода команды." },
+                { "type": "set_flag", "key": "stage3_passed", "value": false, "reason": "Дверь осталась закрыта." },
+                { "type": "complete_stage", "reason": "Этап передан терминальному разрешению." }
+              ]
+            },
+            {
+              "id": "approach_workshop_contact_bypass",
+              "title": "Обход контакта",
+              "description": "Исполнитель использует пригодную электронику или изолированную отвёртку.",
+              "requirements": { "all": [
+                { "any": [
+                  { "fact": { "kind": "performer_has_usable_tag", "value": "electronics" } },
+                  { "fact": { "kind": "selected_item_is", "value": "item_insulated_driver" } }
+                ] },
+                { "any": [
+                  { "fact": { "kind": "flag_is", "key": "workshop_hall_crossed", "value": true } },
+                  { "fact": { "kind": "flag_is", "key": "workshop_line_crossed", "value": true } }
+                ] }
+              ] },
+              "allowedItems": ["item_insulated_driver", "item_rubber_mat", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "stage3_passed", "value": true, "reason": "Контактный узел удержал дверь открытой." },
+                { "type": "complete_stage", "reason": "Финальная дверь открыта." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 2, "reason": "Контакт вернулся в исходное положение." },
+                { "type": "set_flag", "key": "stage3_passed", "value": false, "reason": "Команда потеряла окно." },
+                { "type": "complete_stage", "reason": "Этап передан терминальному разрешению." }
+              ]
+            }
+          ]
+        }
+      ],
+      "snitch": {
+        "trigger": { "kind": "snitch_viewed_private_letter", "letterId": "letter_workshop_window" },
+        "sabotageId": "sabotage_workshop_false_signal",
+        "applyAtStageId": "stage_workshop_floor",
+        "sabotageEffect": {
+          "type": "apply_sabotage",
+          "key": "on_countermeasure_failure",
+          "value": "force_approach_failure",
+          "reason": "Ложный ранний индикатор направляет команду в неправильное окно.",
+          "causalTag": "sabotage"
+        },
+        "countermeasure": { "any": [
+          { "fact": { "kind": "performer_has_usable_tag", "value": "observation" } },
+          { "fact": { "kind": "selected_item_is", "value": "item_pocket_mirror" } },
+          { "fact": { "kind": "flag_is", "key": "selected_approach", "value": "approach_workshop_loading_line" } }
+        ] },
+        "clues": [
+          {
+            "id": "clue_workshop_private_access",
+            "title": "Единственный получатель",
+            "revealOn": "after_team_reveal_when_trigger_armed",
+            "publicText": "Бот подтверждает список личных получателей первой малявы; точный порядок был доступен только им."
+          },
+          {
+            "id": "clue_workshop_broken_seal",
+            "title": "Нарушенная пломба",
+            "revealOn": "after_stage_workshop_floor_when_sabotage_applied",
+            "publicText": "На индикаторе обнаружена нарушенная условная пломба; эффект связан с ложным ранним сигналом, а не с обычной ошибкой подхода."
+          }
+        ]
+      },
+      "investigation": {
+        "falseAccusationEffects": [
+          { "type": "close_approach", "approachId": "approach_workshop_verify_signal", "reason": "Из-за спора команда теряет время на повторную проверку сигнала." }
+        ],
+        "noVerdictEffects": [
+          { "type": "alarm_delta", "amount": 1, "reason": "Безрезультатная дискуссия затянула пребывание в мастерской." }
+        ]
+      },
+      "terminal": {
+        "successText": "Финальная дверь остаётся открытой достаточно долго для активных участников.",
+        "failureText": "Дверь закрылась, а тревога не оставила второго окна.",
+        "successEffects": [
+          { "type": "escape_active_players", "reason": "Активные участники завершили побег." }
+        ],
+        "failureEffects": [
+          { "type": "terminal_failure", "reason": "Команда не удержала финальную дверь." }
+        ]
+      },
+      "fallbackLoadouts": {
+        "6": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly"],
+          "skillIds": ["skill_electrician", "skill_timekeeper", "skill_night_storekeeper", "skill_quiet_loader", "skill_shift_foreman", "skill_installer"],
+          "pastIds": ["past_power_cut", "past_night_watch", "past_workshop_fight", "past_heavy_gate", "past_false_alarm", "past_quiet_mediation"],
+          "conditionIds": ["condition_steady_pulse", "condition_clear_head", "condition_night_blindness", "condition_short_breath", "condition_old_shoulder", "condition_hoarse_voice"],
+          "itemIds": ["item_insulated_driver", "item_pocket_mirror", "item_dark_cloth", "item_work_gloves", "item_service_badge", "item_spare_bulb"],
+          "taskIds": ["task_receive_secret", "task_show_item_once", "task_vote_twice", "task_honest_deal", "task_keep_item", "task_take_public_stand"]
+        },
+        "7": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly", "status_row_senior"],
+          "skillIds": ["skill_electrician", "skill_timekeeper", "skill_night_storekeeper", "skill_quiet_loader", "skill_shift_foreman", "skill_installer", "skill_mediator"],
+          "pastIds": ["past_power_cut", "past_night_watch", "past_workshop_fight", "past_heavy_gate", "past_false_alarm", "past_quiet_mediation", "past_broken_lift"],
+          "conditionIds": ["condition_steady_pulse", "condition_clear_head", "condition_night_blindness", "condition_short_breath", "condition_old_shoulder", "condition_hoarse_voice", "condition_calm_breath"],
+          "itemIds": ["item_insulated_driver", "item_pocket_mirror", "item_dark_cloth", "item_work_gloves", "item_service_badge", "item_spare_bulb", "item_flat_bar"],
+          "taskIds": ["task_receive_secret", "task_show_item_once", "task_vote_twice", "task_honest_deal", "task_keep_item", "task_take_public_stand", "task_two_offers"]
+        },
+        "8": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly", "status_row_senior", "status_trusted"],
+          "skillIds": ["skill_electrician", "skill_timekeeper", "skill_night_storekeeper", "skill_quiet_loader", "skill_shift_foreman", "skill_installer", "skill_mediator", "skill_alarm_adjuster"],
+          "pastIds": ["past_power_cut", "past_night_watch", "past_workshop_fight", "past_heavy_gate", "past_false_alarm", "past_quiet_mediation", "past_broken_lift", "past_missing_tool"],
+          "conditionIds": ["condition_steady_pulse", "condition_clear_head", "condition_night_blindness", "condition_short_breath", "condition_old_shoulder", "condition_hoarse_voice", "condition_calm_breath", "condition_good_hearing"],
+          "itemIds": ["item_insulated_driver", "item_pocket_mirror", "item_dark_cloth", "item_work_gloves", "item_service_badge", "item_spare_bulb", "item_flat_bar", "item_rubber_mat"],
+          "taskIds": ["task_receive_secret", "task_show_item_once", "task_vote_twice", "task_honest_deal", "task_keep_item", "task_take_public_stand", "task_two_offers", "task_change_vote"]
+        }
+      }
+    },
+    {
+      "id": "scn_archive_corps",
+      "version": "1.0.0",
+      "title": "Архивный корпус",
+      "premise": "Через вымышленный архив проходит служебная тележка. Команда получает маршрутный лист, проводит тележку через каталог или боковой коридор и подаёт правильный условный сигнал.",
+      "keyTags": ["navigation", "negotiation", "observation", "locks", "strength"],
+      "startingState": { "tempo": 2, "alarm": 0 },
+      "allowedIds": {
+        "skillIds": [
+          "skill_internal_courier", "skill_draftsman", "skill_rigger", "skill_shift_foreman", "skill_mediator",
+          "skill_dispatcher", "skill_timekeeper", "skill_memory_player", "skill_box_restorer", "skill_precision_mechanic",
+          "skill_archive_loader", "skill_first_aid_instructor"
+        ],
+        "conditionIds": [
+          "condition_steady_pulse", "condition_clear_head", "condition_warm_joints", "condition_calm_breath",
+          "condition_good_hearing", "condition_steady_hands", "condition_old_shoulder", "condition_hand_tremor",
+          "condition_bad_knee", "condition_hoarse_voice", "condition_night_blindness", "condition_dislocated_wrist"
+        ],
+        "itemIds": [
+          "item_service_badge", "item_hand_map", "item_chalk", "item_shift_fragment", "item_pocket_mirror",
+          "item_wire_loop", "item_wax", "item_flat_bar", "item_work_gloves", "item_dry_cord",
+          "item_first_aid", "item_elastic_bandage", "item_metal_flask"
+        ]
+      },
+      "letters": [
+        {
+          "id": "letter_archive_index",
+          "title": "Каталожный индекс",
+          "arrivesAfter": "SKILL_DISCUSSION",
+          "originalText": "Верный условный индекс — синий. Тележку вести по левому коридору до третьей отметки.",
+          "alteredText": "Верный условный индекс — серый. Тележку вести по правому коридору до третьей отметки.",
+          "changedFragment": "Синий левый маршрут заменён серым правым."
+        },
+        {
+          "id": "letter_archive_signal",
+          "title": "Финальный сигнал",
+          "arrivesAfter": "EXCLUSION_1",
+          "originalText": "На финальном посту подать короткий, затем длинный условный сигнал. Повторять нельзя.",
+          "alteredText": "На финальном посту подать длинный, затем короткий условный сигнал. Повторять нельзя.",
+          "changedFragment": "Порядок короткого и длинного сигнала переставлен."
+        }
+      ],
+      "stages": [
+        {
+          "id": "stage_archive_manifest",
+          "order": 1,
+          "title": "Маршрутный лист",
+          "situation": "Нужный лист можно найти по каталогу либо получить через условный служебный запрос.",
+          "approaches": [
+            {
+              "id": "approach_archive_catalog_search",
+              "title": "Каталожный поиск",
+              "description": "Исполнитель сопоставляет индекс наблюдением или рисованной схемой.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "observation" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_hand_map" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_pocket_mirror" } }
+              ] },
+              "allowedItems": ["item_hand_map", "item_pocket_mirror", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "archive_correct_index", "value": true, "reason": "Найден лист с верным индексом." },
+                { "type": "complete_stage", "reason": "Маршрутный лист получен." }
+              ],
+              "failureEffects": [
+                { "type": "tempo_delta", "amount": -1, "reason": "Поиск пришлось повторить по соседней полке." },
+                { "type": "set_flag", "key": "archive_correct_index", "value": false, "reason": "Команда взяла спорную копию листа." },
+                { "type": "complete_stage", "reason": "Лист всё же получен." }
+              ]
+            },
+            {
+              "id": "approach_archive_service_request",
+              "title": "Служебный запрос",
+              "description": "Исполнитель убеждает выдать лист либо использует служебный жетон.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "negotiation" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_service_badge" } }
+              ] },
+              "allowedItems": ["item_service_badge", "item_metal_flask"],
+              "successEffects": [
+                { "type": "set_flag", "key": "archive_correct_index", "value": true, "reason": "Выдан лист с подтверждённым индексом." },
+                { "type": "consume_selected_item", "reason": "Одноразовый жетон использован." },
+                { "type": "complete_stage", "reason": "Маршрутный лист получен." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "Запрос вызвал дополнительную проверку." },
+                { "type": "set_flag", "key": "archive_correct_index", "value": false, "reason": "Команда получила неподтверждённую копию." },
+                { "type": "complete_stage", "reason": "Маршрутный лист получен с риском." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage_archive_cart",
+          "order": 2,
+          "title": "Перемещение тележки",
+          "situation": "Тележку можно провести по каталогу с ориентирами либо протолкнуть через боковой коридор.",
+          "approaches": [
+            {
+              "id": "approach_archive_catalog_route",
+              "title": "Через каталог",
+              "description": "Исполнитель ведёт по схеме или ставит проверенную меловую отметку.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "navigation" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_chalk" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_hand_map" } }
+              ] },
+              "allowedItems": ["item_chalk", "item_hand_map", "item_elastic_bandage"],
+              "successEffects": [
+                { "type": "set_flag", "key": "archive_cart_aligned", "value": true, "reason": "Тележка вышла к верной отметке." },
+                { "type": "consume_selected_item", "reason": "Одноразовая отметка использована." },
+                { "type": "complete_stage", "reason": "Каталог пройден." }
+              ],
+              "failureEffects": [
+                { "type": "delay_performer", "reason": "Исполнитель задержался, разворачивая тележку." },
+                { "type": "tempo_delta", "amount": -1, "reason": "Возврат к индексу отнял время." },
+                { "type": "complete_stage", "reason": "Команда нашла правильный проход." }
+              ]
+            },
+            {
+              "id": "approach_archive_side_corridor",
+              "title": "Боковой коридор",
+              "description": "Исполнитель удерживает тележку силой, перчатками или сухим шнуром.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "strength" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_work_gloves" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_dry_cord" } }
+              ] },
+              "allowedItems": ["item_work_gloves", "item_dry_cord", "item_flat_bar", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "archive_side_clear", "value": true, "reason": "Тележка удержана на узком повороте." },
+                { "type": "consume_selected_item", "reason": "Расходуемый шнур использован." },
+                { "type": "complete_stage", "reason": "Боковой коридор пройден." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 1, "reason": "Тележка задела условный металлический стеллаж." },
+                { "type": "delay_performer", "reason": "Исполнитель остался освобождать колесо." },
+                { "type": "complete_stage", "reason": "Остальные дошли до поста." }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage_archive_post",
+          "order": 3,
+          "title": "Финальный пост",
+          "situation": "Нужно подать правильный условный сигнал или отказаться от сигнала и открыть механический обход.",
+          "approaches": [
+            {
+              "id": "approach_archive_signal",
+              "title": "Подать сигнал",
+              "description": "Исполнитель координирует верную последовательность или проверяет её наблюдением и расписанием.",
+              "requirements": { "any": [
+                { "all": [
+                  { "fact": { "kind": "performer_has_usable_tag", "value": "negotiation" } },
+                  { "fact": { "kind": "flag_is", "key": "archive_correct_index", "value": true } }
+                ] },
+                { "fact": { "kind": "performer_has_usable_tag", "value": "observation" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_shift_fragment" } }
+              ] },
+              "allowedItems": ["item_shift_fragment", "item_pocket_mirror", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "stage3_passed", "value": true, "reason": "Финальный пост принял верную последовательность." },
+                { "type": "consume_selected_item", "reason": "Одноразовая проверка использована." },
+                { "type": "complete_stage", "reason": "Условный выход открыт." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 2, "reason": "Неверная последовательность закрыла служебное окно." },
+                { "type": "set_flag", "key": "stage3_passed", "value": false, "reason": "Пост не принял сигнал." },
+                { "type": "complete_stage", "reason": "Этап передан терминальному разрешению." }
+              ]
+            },
+            {
+              "id": "approach_archive_mechanical_bypass",
+              "title": "Механический обход",
+              "description": "Исполнитель открывает боковую защёлку умением, петлёй или воском.",
+              "requirements": { "any": [
+                { "fact": { "kind": "performer_has_usable_tag", "value": "locks" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_wire_loop" } },
+                { "fact": { "kind": "selected_item_is", "value": "item_wax" } }
+              ] },
+              "allowedItems": ["item_wire_loop", "item_wax", "item_first_aid"],
+              "successEffects": [
+                { "type": "set_flag", "key": "stage3_passed", "value": true, "reason": "Боковая защёлка открыта без сигнала." },
+                { "type": "consume_selected_item", "reason": "Расходуемый воск использован." },
+                { "type": "complete_stage", "reason": "Механический выход открыт." }
+              ],
+              "failureEffects": [
+                { "type": "alarm_delta", "amount": 2, "reason": "Защёлка заклинила и закрыла боковой путь." },
+                { "type": "set_flag", "key": "stage3_passed", "value": false, "reason": "Механический выход не открыт." },
+                { "type": "complete_stage", "reason": "Этап передан терминальному разрешению." }
+              ]
+            }
+          ]
+        }
+      ],
+      "snitch": {
+        "trigger": { "kind": "team_item_revealed_to_snitch", "itemId": "item_service_badge" },
+        "sabotageId": "sabotage_archive_signal_order",
+        "applyAtStageId": "stage_archive_post",
+        "sabotageEffect": {
+          "type": "apply_sabotage",
+          "key": "on_countermeasure_failure",
+          "value": "force_approach_failure",
+          "reason": "Подменённый порядок сигнала закрывает служебное окно.",
+          "causalTag": "sabotage"
+        },
+        "countermeasure": { "any": [
+          { "fact": { "kind": "performer_has_usable_tag", "value": "observation" } },
+          { "fact": { "kind": "selected_item_is", "value": "item_shift_fragment" } },
+          { "fact": { "kind": "flag_is", "key": "selected_approach", "value": "approach_archive_mechanical_bypass" } }
+        ] },
+        "clues": [
+          {
+            "id": "clue_archive_badge_chain",
+            "title": "Цепочка жетона",
+            "revealOn": "after_team_reveal_when_trigger_armed",
+            "publicText": "Бот показывает всех владельцев служебного жетона по журналу сделок и состав команды в момент раскрытия."
+          },
+          {
+            "id": "clue_archive_wrong_imprint",
+            "title": "Неверный оттиск",
+            "revealOn": "after_stage_archive_cart_when_sabotage_armed",
+            "publicText": "На маршрутном листе обнаружен оттиск с обратным порядком сигнала; он связан с доступом к жетону, а не с ошибкой перемещения тележки."
+          }
+        ]
+      },
+      "investigation": {
+        "falseAccusationEffects": [
+          { "type": "tempo_delta", "amount": -1, "reason": "Ошибочное обвинение задержало проверку маршрутного листа." }
+        ],
+        "noVerdictEffects": [
+          { "type": "close_approach", "approachId": "approach_archive_signal", "reason": "Без общего решения команда отказывается от служебного сигнала." }
+        ]
+      },
+      "terminal": {
+        "successText": "Верный сигнал или механический обход открывает условный финальный проход.",
+        "failureText": "Финальный пост закрыт, а тревога не позволяет повторить попытку.",
+        "successEffects": [
+          { "type": "escape_active_players", "reason": "Активные участники завершили побег." }
+        ],
+        "failureEffects": [
+          { "type": "terminal_failure", "reason": "Команда не открыла финальный проход." }
+        ]
+      },
+      "fallbackLoadouts": {
+        "6": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly"],
+          "skillIds": ["skill_internal_courier", "skill_mediator", "skill_timekeeper", "skill_box_restorer", "skill_archive_loader", "skill_rigger"],
+          "pastIds": ["past_shared_map", "past_quiet_mediation", "past_lost_manifest", "past_missing_tool", "past_saved_records", "past_heavy_gate"],
+          "conditionIds": ["condition_bad_knee", "condition_hoarse_voice", "condition_warm_joints", "condition_hand_tremor", "condition_clear_head", "condition_old_shoulder"],
+          "itemIds": ["item_hand_map", "item_service_badge", "item_pocket_mirror", "item_wire_loop", "item_dry_cord", "item_flat_bar"],
+          "taskIds": ["task_receive_secret", "task_honest_deal", "task_vote_twice", "task_show_item_once", "task_keep_item", "task_different_targets"]
+        },
+        "7": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly", "status_row_senior"],
+          "skillIds": ["skill_internal_courier", "skill_mediator", "skill_timekeeper", "skill_box_restorer", "skill_archive_loader", "skill_rigger", "skill_dispatcher"],
+          "pastIds": ["past_shared_map", "past_quiet_mediation", "past_lost_manifest", "past_missing_tool", "past_saved_records", "past_heavy_gate", "past_route_argument"],
+          "conditionIds": ["condition_bad_knee", "condition_hoarse_voice", "condition_warm_joints", "condition_hand_tremor", "condition_clear_head", "condition_old_shoulder", "condition_calm_breath"],
+          "itemIds": ["item_hand_map", "item_service_badge", "item_pocket_mirror", "item_wire_loop", "item_dry_cord", "item_flat_bar", "item_shift_fragment"],
+          "taskIds": ["task_receive_secret", "task_honest_deal", "task_vote_twice", "task_show_item_once", "task_keep_item", "task_different_targets", "task_two_offers"]
+        },
+        "8": {
+          "statusIds": ["status_chamber_senior", "status_overseer", "status_foreman", "status_keeper", "status_assigner", "status_orderly", "status_row_senior", "status_trusted"],
+          "skillIds": ["skill_internal_courier", "skill_mediator", "skill_timekeeper", "skill_box_restorer", "skill_archive_loader", "skill_rigger", "skill_dispatcher", "skill_memory_player"],
+          "pastIds": ["past_shared_map", "past_quiet_mediation", "past_lost_manifest", "past_missing_tool", "past_saved_records", "past_heavy_gate", "past_route_argument", "past_failed_trade"],
+          "conditionIds": ["condition_bad_knee", "condition_hoarse_voice", "condition_warm_joints", "condition_hand_tremor", "condition_clear_head", "condition_old_shoulder", "condition_calm_breath", "condition_dislocated_wrist"],
+          "itemIds": ["item_hand_map", "item_service_badge", "item_pocket_mirror", "item_wire_loop", "item_dry_cord", "item_flat_bar", "item_shift_fragment", "item_wax"],
+          "taskIds": ["task_receive_secret", "task_honest_deal", "task_vote_twice", "task_show_item_once", "task_keep_item", "task_different_targets", "task_two_offers", "task_change_vote"]
+        }
+      }
+    }
+  ]
+}

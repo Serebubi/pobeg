@@ -1,0 +1,1 @@
+-- T01 baseline intentionally contains no domain tables; the first domain schema belongs to T06.

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pobeg.local/schemas/cards.schema.json",
+  "title": "Pobeg MVP cards",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "statuses", "skills", "pasts", "conditions", "items", "tasks"],
+  "properties": {
+    "version": { "type": "string", "const": "1.0.0" },
+    "statuses": { "type": "array", "minItems": 12, "maxItems": 12, "items": { "$ref": "#/$defs/status" } },
+    "skills": { "type": "array", "minItems": 24, "maxItems": 24, "items": { "$ref": "#/$defs/skill" } },
+    "pasts": { "type": "array", "minItems": 24, "maxItems": 24, "items": { "$ref": "#/$defs/past" } },
+    "conditions": { "type": "array", "minItems": 18, "maxItems": 18, "items": { "$ref": "#/$defs/condition" } },
+    "items": { "type": "array", "minItems": 20, "maxItems": 20, "items": { "$ref": "#/$defs/item" } },
+    "tasks": { "type": "array", "minItems": 24, "maxItems": 24, "items": { "$ref": "#/$defs/task" } }
+  },
+  "$defs": {
+    "tag": {
+      "type": "string",
+      "enum": ["locks", "stealth", "observation", "medicine", "strength", "navigation", "electronics", "negotiation"]
+    },
+    "base": {
+      "type": "object",
+      "required": ["id", "title", "version"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z]+_[a-z0-9_]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "version": { "type": "string", "const": "1.0.0" }
+      }
+    },
+    "status": {
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "title", "version", "rank", "publicText"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^status_[a-z0-9_]+$" },
+            "title": { "type": "string" },
+            "version": { "const": "1.0.0" },
+            "rank": { "type": "integer", "minimum": 1, "maximum": 12 },
+            "publicText": { "type": "string", "minLength": 10, "maxLength": 240 }
+          }
+        }
+      ]
+    },
+    "skill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "version", "publicText", "tags"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^skill_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "version": { "const": "1.0.0" },
+        "publicText": { "type": "string", "minLength": 15, "maxLength": 300 },
+        "tags": { "type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": { "$ref": "#/$defs/tag" } }
+      }
+    },
+    "past": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "version", "fact", "flaw"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^past_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "version": { "const": "1.0.0" },
+        "fact": { "type": "string", "minLength": 10, "maxLength": 240 },
+        "flaw": { "type": "string", "minLength": 10, "maxLength": 240 }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "version", "severity", "publicText", "blockedTags", "reliefItemCategories"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^condition_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "version": { "const": "1.0.0" },
+        "severity": { "enum": ["normal", "manageable", "critical"] },
+        "publicText": { "type": "string", "minLength": 10, "maxLength": 240 },
+        "blockedTags": { "type": "array", "maxItems": 2, "uniqueItems": true, "items": { "$ref": "#/$defs/tag" } },
+        "reliefItemCategories": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "enum": ["tool", "medical", "bypass", "information", "resource"] }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "version", "category", "usage", "publicText", "supportsTags"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^item_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "version": { "const": "1.0.0" },
+        "category": { "enum": ["tool", "medical", "bypass", "information", "resource"] },
+        "usage": { "enum": ["consumable", "reusable"] },
+        "publicText": { "type": "string", "minLength": 10, "maxLength": 260 },
+        "supportsTags": { "type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": { "$ref": "#/$defs/tag" } }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "version", "instruction", "verification"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^task_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "version": { "const": "1.0.0" },
+        "instruction": { "type": "string", "minLength": 10, "maxLength": 260 },
+        "verification": { "type": "string", "minLength": 5, "maxLength": 300 }
+      }
+    }
+  }
+}

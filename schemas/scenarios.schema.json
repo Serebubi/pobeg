@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pobeg.local/schemas/scenarios.schema.json",
+  "title": "Pobeg MVP scenarios",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "scenarios"],
+  "properties": {
+    "version": { "const": "1.0.0" },
+    "scenarios": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/scenario" } }
+  },
+  "$defs": {
+    "tag": { "enum": ["locks", "stealth", "observation", "medicine", "strength", "navigation", "electronics", "negotiation"] },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "performer_has_usable_tag", "team_has_item", "selected_item_is", "selected_item_category_is",
+            "alarm_at_most", "alarm_at_least", "tempo_at_least", "flag_is", "player_state_is",
+            "sabotage_state_is", "clue_visible"
+          ]
+        },
+        "value": { "type": ["string", "boolean"] },
+        "key": { "type": "string" },
+        "number": { "type": "integer" }
+      }
+    },
+    "expr": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["all"],
+          "properties": { "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/expr" } } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["any"],
+          "properties": { "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/expr" } } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["not"],
+          "properties": { "not": { "$ref": "#/$defs/expr" } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["fact"],
+          "properties": { "fact": { "$ref": "#/$defs/fact" } }
+        }
+      ]
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "reason"],
+      "properties": {
+        "type": {
+          "enum": [
+            "alarm_delta", "tempo_delta", "set_flag", "consume_selected_item", "delay_performer",
+            "detain_performer", "reveal_clue", "close_approach", "arm_sabotage", "apply_sabotage",
+            "neutralize_sabotage", "complete_stage", "escape_active_players", "terminal_failure"
+          ]
+        },
+        "amount": { "type": "integer", "minimum": -3, "maximum": 3 },
+        "key": { "type": "string" },
+        "value": { "type": ["string", "boolean", "integer"] },
+        "clueId": { "type": "string", "pattern": "^clue_[a-z0-9_]+$" },
+        "approachId": { "type": "string", "pattern": "^approach_[a-z0-9_]+$" },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "causalTag": { "enum": ["sabotage"] }
+      }
+    },
+    "letter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "arrivesAfter", "originalText", "alteredText", "changedFragment"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^letter_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "arrivesAfter": { "enum": ["SKILL_DISCUSSION", "EXCLUSION_1"] },
+        "originalText": { "type": "string", "minLength": 20, "maxLength": 600 },
+        "alteredText": { "type": "string", "minLength": 20, "maxLength": 600 },
+        "changedFragment": { "type": "string", "minLength": 3, "maxLength": 200 }
+      }
+    },
+    "approach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "requirements", "allowedItems", "successEffects", "failureEffects"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^approach_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "description": { "type": "string", "minLength": 15, "maxLength": 400 },
+        "requirements": { "$ref": "#/$defs/expr" },
+        "allowedItems": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^item_[a-z0-9_]+$" } },
+        "successEffects": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effect" } },
+        "failureEffects": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effect" } }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "order", "title", "situation", "approaches"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^stage_[a-z0-9_]+$" },
+        "order": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "title": { "type": "string" },
+        "situation": { "type": "string", "minLength": 20, "maxLength": 600 },
+        "approaches": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/approach" } }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["snitch_viewed_letter_and_approach_selected", "snitch_viewed_private_letter", "team_item_revealed_to_snitch"] },
+        "letterId": { "type": "string", "pattern": "^letter_[a-z0-9_]+$" },
+        "approachId": { "type": "string", "pattern": "^approach_[a-z0-9_]+$" },
+        "itemId": { "type": "string", "pattern": "^item_[a-z0-9_]+$" }
+      }
+    },
+    "clue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "revealOn", "publicText"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^clue_[a-z0-9_]+$" },
+        "title": { "type": "string" },
+        "revealOn": { "type": "string", "minLength": 3 },
+        "publicText": { "type": "string", "minLength": 15, "maxLength": 500 }
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statusIds", "skillIds", "pastIds", "conditionIds", "itemIds", "taskIds"],
+      "properties": {
+        "statusIds": { "type": "array", "minItems": 6, "maxItems": 8, "uniqueItems": true, "items": { "pattern": "^status_" } },
+        "skillIds": { "type": "array", "minItems": 6, "maxItems": 8, "uniqueItems": true, "items": { "pattern": "^skill_" } },
+        "pastIds": { "type": "array", "minItems": 6, "maxItems": 8, "uniqueItems": true, "items": { "pattern": "^past_" } },
+        "conditionIds": { "type": "array", "minItems": 6, "maxItems": 8, "uniqueItems": true, "items": { "pattern": "^condition_" } },
+        "itemIds": { "type": "array", "minItems": 6, "maxItems": 8, "uniqueItems": true, "items": { "pattern": "^item_" } },
+        "taskIds": { "type": "array", "minItems": 6, "maxItems": 8, "uniqueItems": true, "items": { "pattern": "^task_" } }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "version", "title", "premise", "keyTags", "startingState", "allowedIds", "letters", "stages",
+        "snitch", "investigation", "terminal", "fallbackLoadouts"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^scn_[a-z0-9_]+$" },
+        "version": { "const": "1.0.0" },
+        "title": { "type": "string" },
+        "premise": { "type": "string", "minLength": 30, "maxLength": 600 },
+        "keyTags": { "type": "array", "minItems": 4, "maxItems": 6, "uniqueItems": true, "items": { "$ref": "#/$defs/tag" } },
+        "startingState": {
+          "type": "object", "additionalProperties": false, "required": ["tempo", "alarm"],
+          "properties": { "tempo": { "const": 2 }, "alarm": { "const": 0 } }
+        },
+        "allowedIds": {
+          "type": "object", "additionalProperties": false, "required": ["skillIds", "conditionIds", "itemIds"],
+          "properties": {
+            "skillIds": { "type": "array", "minItems": 8, "uniqueItems": true, "items": { "pattern": "^skill_" } },
+            "conditionIds": { "type": "array", "minItems": 8, "uniqueItems": true, "items": { "pattern": "^condition_" } },
+            "itemIds": { "type": "array", "minItems": 8, "uniqueItems": true, "items": { "pattern": "^item_" } }
+          }
+        },
+        "letters": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/letter" } },
+        "stages": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/stage" } },
+        "snitch": {
+          "type": "object", "additionalProperties": false,
+          "required": ["trigger", "sabotageId", "applyAtStageId", "sabotageEffect", "countermeasure", "clues"],
+          "properties": {
+            "trigger": { "$ref": "#/$defs/trigger" },
+            "sabotageId": { "type": "string", "pattern": "^sabotage_[a-z0-9_]+$" },
+            "applyAtStageId": { "type": "string", "pattern": "^stage_[a-z0-9_]+$" },
+            "sabotageEffect": { "$ref": "#/$defs/effect" },
+            "countermeasure": { "$ref": "#/$defs/expr" },
+            "clues": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/clue" } }
+          }
+        },
+        "investigation": {
+          "type": "object", "additionalProperties": false, "required": ["falseAccusationEffects", "noVerdictEffects"],
+          "properties": {
+            "falseAccusationEffects": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effect" } },
+            "noVerdictEffects": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effect" } }
+          }
+        },
+        "terminal": {
+          "type": "object", "additionalProperties": false, "required": ["successText", "failureText", "successEffects", "failureEffects"],
+          "properties": {
+            "successText": { "type": "string" },
+            "failureText": { "type": "string" },
+            "successEffects": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effect" } },
+            "failureEffects": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effect" } }
+          }
+        },
+        "fallbackLoadouts": {
+          "type": "object", "additionalProperties": false, "required": ["6", "7", "8"],
+          "properties": { "6": { "$ref": "#/$defs/fallback" }, "7": { "$ref": "#/$defs/fallback" }, "8": { "$ref": "#/$defs/fallback" } }
+        }
+      }
+    }
+  }
+}
